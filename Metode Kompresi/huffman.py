@@ -7,7 +7,7 @@ import matplotlib.pyplot as plt
 class SimpulHuffman:
     def __init__(self, nilai_keabuan, frekuensi, peluang, urutan, kiri=None, kanan=None):
         self.nilai_keabuan = nilai_keabuan
-        self.frekuensi = frekuensi 
+        self.frekuensi = frekuensi  
         self.peluang = peluang      
         self.urutan = urutan        
         self.kiri = kiri
@@ -15,15 +15,12 @@ class SimpulHuffman:
 
 
 def urutkan_simpul_menaik(daftar_simpul):
-    """
-    Langkah 1 (Buku hal. 34):
-    Urutkan secara menaik nilai keabuan berdasarkan frekuensi/peluang kemunculannya.
-    """
+
     n = len(daftar_simpul)
     for i in range(n - 1):
         indeks_min = i
         for j in range(i + 1, n):
-
+           
             if (daftar_simpul[j].frekuensi < daftar_simpul[indeks_min].frekuensi) or (
                 daftar_simpul[j].frekuensi == daftar_simpul[indeks_min].frekuensi
                 and daftar_simpul[j].urutan < daftar_simpul[indeks_min].urutan
@@ -37,6 +34,7 @@ def urutkan_simpul_menaik(daftar_simpul):
 
 
 def bangun_pohon_huffman(tabel_frekuensi, total_piksel):
+    
     daftar_pohon = []
     urutan_simpul = 0
 
@@ -52,7 +50,6 @@ def bangun_pohon_huffman(tabel_frekuensi, total_piksel):
     while len(daftar_pohon) > 1:
         urutkan_simpul_menaik(daftar_pohon)
 
-        # Frekuensi lebih kecil diletakkan di sisi kiri
         simpul_kiri = daftar_pohon[0]
         simpul_kanan = daftar_pohon[1]
 
@@ -75,7 +72,7 @@ def bangun_pohon_huffman(tabel_frekuensi, total_piksel):
 
 
 def telusuri_kode_huffman(simpul, kode_sekarang="", tabel_kode=None):
-
+    
     if tabel_kode is None:
         tabel_kode = {}
 
@@ -141,90 +138,138 @@ def hitung_rms_dan_psnr(citra_asli, citra_hasil, b=255):
 
     return rms, psnr
 
-print("=== KOMPRESI HUFFMAN (SESUAI BUKU PENGOLAHAN CITRA) ===")
 
-path_gambar = r"D:\Tugas\Semester 3\PCD\30 x 30.bmp"
-img = cv2.imread(path_gambar, cv2.IMREAD_GRAYSCALE)
+def proses_kompresi_huffman(path_gambar, judul_citra="Citra"):
+    print("\n" + "=" * 78)
+    print(f"PROSES KOMPRESI HUFFMAN - {judul_citra.upper()}")
+    print("=" * 78)
 
-if img is None:
-    print("Gambar tidak ditemukan!")
-    exit()
+    img = cv2.imread(path_gambar, cv2.IMREAD_GRAYSCALE)
+    if img is None:
+        print(f"[{judul_citra}] Gambar tidak ditemukan di: {path_gambar}")
+        return None
 
-tinggi, lebar = img.shape
-bit_per_piksel_awal = 8  
-total_piksel = tinggi * lebar  
+    tinggi, lebar = img.shape
+    bit_per_piksel_awal = 8  # 2^8 = 256 derajat keabuan
+    total_piksel = tinggi * lebar  # n = tinggi x lebar
 
-hist = np.zeros(256, dtype=np.int32)
-for y in range(tinggi):
-    for x in range(lebar):
-        hist[int(img[y, x])] += 1
+    hist = np.zeros(256, dtype=np.int32)
+    for y in range(tinggi):
+        for x in range(lebar):
+            hist[int(img[y, x])] += 1
 
-tabel_frekuensi = {i: int(hist[i]) for i in range(256) if hist[i] > 0}
+    tabel_frekuensi = {i: int(hist[i]) for i in range(256) if hist[i] > 0}
 
-akar = bangun_pohon_huffman(tabel_frekuensi, total_piksel)
-tabel_kode = telusuri_kode_huffman(akar)
+    akar = bangun_pohon_huffman(tabel_frekuensi, total_piksel)
+    tabel_kode = telusuri_kode_huffman(akar)
 
-print("\nDerajat Keabuan (k) | Frekuensi (nk) | Peluang P(k) | Kode Huffman | Ukuran")
-print("-" * 78)
+    print(f"\nTabel Kode Huffman ({os.path.basename(path_gambar)}):")
+    print("Derajat Keabuan (k) | Frekuensi (nk) | Peluang P(k) | Kode Huffman | Ukuran")
+    print("-" * 78)
 
-ukuran_setelah_kompresi = 0
-for nilai in sorted(tabel_kode.keys()):
-    frek = tabel_frekuensi[nilai]
-    peluang = frek / total_piksel  # P(k) = nk / n
-    kode = tabel_kode[nilai]
-    panjang = len(kode)
-    ukuran_setelah_kompresi += frek * panjang
-    print(f"{nilai:19d} | {frek:14d} | {peluang:12.4f} | {kode:12s} | {panjang} bit")
+    ukuran_setelah_kompresi = 0
+    for nilai in sorted(tabel_kode.keys()):
+        frek = tabel_frekuensi[nilai]
+        peluang = frek / total_piksel  # P(k) = nk / n
+        kode = tabel_kode[nilai]
+        panjang = len(kode)
+        ukuran_setelah_kompresi += frek * panjang
+        print(f"{nilai:19d} | {frek:14d} | {peluang:12.4f} | {kode:12s} | {panjang} bit")
 
-# Rumus Ukuran & Ratio Kompresi (Buku hal. 34 & 37)
-ukuran_sebelum_kompresi = total_piksel * bit_per_piksel_awal
-ratio_kompresi = 100.0 - ((ukuran_setelah_kompresi / ukuran_sebelum_kompresi) * 100.0)
+    # Rumus Ukuran & Ratio Kompresi (Buku hal. 34 & 37)
+    ukuran_sebelum_kompresi = total_piksel * bit_per_piksel_awal
+    ratio_kompresi = 100.0 - ((ukuran_setelah_kompresi / ukuran_sebelum_kompresi) * 100.0)
 
-# Proses Encode & Decode
-hasil_bitstream = encode_citra(img, tabel_kode)
-citra_dekompresi = decode_citra(hasil_bitstream, akar, tinggi, lebar)
+    # Proses Encode & Decode
+    hasil_bitstream = encode_citra(img, tabel_kode)
+    citra_dekompresi = decode_citra(hasil_bitstream, akar, tinggi, lebar)
 
-# Hitung RMS & PSNR (Buku hal. 33)
-rms, psnr = hitung_rms_dan_psnr(img, citra_dekompresi, b=255)
+    rms, psnr = hitung_rms_dan_psnr(img, citra_dekompresi, b=255)
 
-print("\n=== HASIL PERHITUNGAN ===")
-print(f"Total piksel (n)            : {total_piksel}")
-print(f"Ukuran sebelum kompresi     : {ukuran_sebelum_kompresi} bit")
-print(f"Ukuran setelah kompresi     : {ukuran_setelah_kompresi} bit")
-print(f"Ratio kompresi              : {ratio_kompresi:.2f}%")
-print(f"Nilai RMS                   : {rms:.4f}")
-print(f"Nilai PSNR                  : {psnr} dB (Lossless)")
-print(f"Panjang bitstream aktual    : {len(hasil_bitstream)} bit")
-print(f"Identik dengan citra asli?  : {np.array_equal(img, citra_dekompresi)}")
+    print(f"\n=== HASIL PERHITUNGAN ({judul_citra}) ===")
+    print(f"File                        : {os.path.basename(path_gambar)}")
+    print(f"Dimensi citra               : {lebar} x {tinggi} piksel")
+    print(f"Total piksel (n)            : {total_piksel}")
+    print(f"Ukuran sebelum kompresi     : {ukuran_sebelum_kompresi} bit")
+    print(f"Ukuran setelah kompresi     : {ukuran_setelah_kompresi} bit")
+    print(f"Ratio kompresi              : {ratio_kompresi:.2f}%")
+    print(f"Nilai RMS                   : {rms:.4f}")
+    print(f"Nilai PSNR                  : {psnr} dB (Lossless)")
+    print(f"Panjang bitstream aktual    : {len(hasil_bitstream)} bit")
+    print(f"Identik dengan citra asli?  : {np.array_equal(img, citra_dekompresi)}")
 
-folder_skrip = os.path.dirname(os.path.abspath(__file__))
-path_output = os.path.join(folder_skrip, "hasil_dekompresi_huffman.png")
-cv2.imwrite(path_output, citra_dekompresi)
-print(f"Citra hasil dekompresi disimpan di: {path_output}")
+    folder_skrip = os.path.dirname(os.path.abspath(__file__))
+    nama_dasar = os.path.splitext(os.path.basename(path_gambar))[0]
+    path_output = os.path.join(folder_skrip, f"hasil_dekompresi_{nama_dasar}.png")
+    cv2.imwrite(path_output, citra_dekompresi)
+    print(f"Citra hasil dekompresi disimpan di: {path_output}")
 
-# Visualisasi
-fig, axes = plt.subplots(2, 2, figsize=(12, 8))
+    return {
+        "judul": judul_citra,
+        "nama_file": os.path.basename(path_gambar),
+        "img": img,
+        "citra_dekompresi": citra_dekompresi,
+        "hist": hist,
+        "tabel_kode": tabel_kode,
+        "ratio": ratio_kompresi,
+        "ukuran_awal": ukuran_sebelum_kompresi,
+        "ukuran_akhir": ukuran_setelah_kompresi,
+    }
 
-axes[0, 0].imshow(img, cmap="gray", vmin=0, vmax=255)
-axes[0, 0].set_title("Citra Asli (Grayscale)")
-axes[0, 0].axis("off")
+print("=== KOMPRESI HUFFMAN 2 CITRA (SESUAI BUKU PENGOLAHAN CITRA) ===")
 
-axes[0, 1].imshow(citra_dekompresi, cmap="gray", vmin=0, vmax=255)
-axes[0, 1].set_title(f"Hasil Dekompresi Huffman (Ratio {ratio_kompresi:.2f}%)")
-axes[0, 1].axis("off")
+daftar_input = [
+    (r"D:\Tugas\Semester 3\PCD\30 x 30.bmp", "Citra 1"),
+    (r"D:\Tugas\Semester 3\PCD\sample_1280x853.bmp", "Citra 2"),
+]
 
-axes[1, 0].bar(range(256), hist, width=1, color="steelblue")
-axes[1, 0].set_title("Histogram Citra Asli")
-axes[1, 0].set_xlabel("Derajat Keabuan")
-axes[1, 0].set_ylabel("Frekuensi")
-axes[1, 0].set_xlim(0, 255)
+hasil_semua = []
+for path, label in daftar_input:
+    hasil = proses_kompresi_huffman(path, judul_citra=label)
+    if hasil is not None:
+        hasil_semua.append(hasil)
 
-panjang_bit_per_level = [len(tabel_kode[i]) if i in tabel_kode else 0 for i in range(256)]
-axes[1, 1].bar(range(256), panjang_bit_per_level, width=1, color="darkorange")
-axes[1, 1].set_title("Panjang Kode Huffman per Derajat Keabuan")
-axes[1, 1].set_xlabel("Derajat Keabuan")
-axes[1, 1].set_ylabel("Jumlah Bit")
-axes[1, 1].set_xlim(0, 255)
 
-plt.tight_layout()
-plt.show()
+if hasil_semua:
+    print("\n" + "=" * 78)
+    print("RINGKASAN PERBANDINGAN")
+    print("=" * 78)
+    for item in hasil_semua:
+        print(
+            f"{item['judul']} ({item['nama_file']}): "
+            f"{item['ukuran_awal']} bit -> {item['ukuran_akhir']} bit "
+            f"(Ratio Kompresi: {item['ratio']:.2f}%)"
+        )
+
+    jumlah = len(hasil_semua)
+    fig, axes = plt.subplots(jumlah, 4, figsize=(16, 4 * jumlah))
+    if jumlah == 1:
+        axes = np.expand_dims(axes, axis=0)
+
+    for idx, item in enumerate(hasil_semua):
+        axes[idx, 0].imshow(item["img"], cmap="gray", vmin=0, vmax=255)
+        axes[idx, 0].set_title(f"{item['judul']}: Asli\n({item['nama_file']})")
+        axes[idx, 0].axis("off")
+
+        axes[idx, 1].imshow(item["citra_dekompresi"], cmap="gray", vmin=0, vmax=255)
+        axes[idx, 1].set_title(f"{item['judul']}: Dekompresi\n(Ratio {item['ratio']:.2f}%)")
+        axes[idx, 1].axis("off")
+
+        axes[idx, 2].bar(range(256), item["hist"], width=1, color="steelblue")
+        axes[idx, 2].set_title(f"{item['judul']}: Histogram")
+        axes[idx, 2].set_xlabel("Derajat Keabuan")
+        axes[idx, 2].set_ylabel("Frekuensi")
+        axes[idx, 2].set_xlim(0, 255)
+
+        panjang_bit = [
+            len(item["tabel_kode"][i]) if i in item["tabel_kode"] else 0
+            for i in range(256)
+        ]
+        axes[idx, 3].bar(range(256), panjang_bit, width=1, color="darkorange")
+        axes[idx, 3].set_title(f"{item['judul']}: Panjang Kode Bit")
+        axes[idx, 3].set_xlabel("Derajat Keabuan")
+        axes[idx, 3].set_ylabel("Jumlah Bit")
+        axes[idx, 3].set_xlim(0, 255)
+
+    plt.tight_layout()
+    plt.show()
