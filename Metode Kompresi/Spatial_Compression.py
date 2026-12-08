@@ -267,7 +267,7 @@ def tampilkan_dalam_satu_window(daftar_slide):
         fungsi_gambar, data_slide = daftar_slide[state["idx"]]
         fungsi_gambar(fig, data_slide)
 
-        # Tambahkan tombol Previous & Next di pojok kiri bawah
+        #  tombol Previous & Next
         ax_prev = fig.add_axes([0.02, 0.015, 0.11, 0.045])
         ax_next = fig.add_axes([0.14, 0.015, 0.11, 0.045])
 
@@ -277,7 +277,6 @@ def tampilkan_dalam_satu_window(daftar_slide):
         btn_prev.on_clicked(ke_sebelumnya)
         btn_next.on_clicked(ke_berikutnya)
 
-        # Simpan referensi tombol agar tetap aktif saat diklik
         state["btn_prev"] = btn_prev
         state["btn_next"] = btn_next
 
@@ -308,11 +307,11 @@ def tampilkan_dalam_satu_window(daftar_slide):
     plt.show()
 
 
-# ==================== PROGRAM UTAMA ====================
+# ======== PROGRAM UTAMA ========
 gambar_kecil = r"PCD\Image Compression\uji_rle_10x10.png"
 gambar_besar = r"PCD\Image Compression\Screenshot 2026-12-03 091747.png"
 
-# 1. Proses kedua gambar terlebih dahulu
+# Proses kedua gambar
 data_kecil = proses_data_gambar(
     nama_gambar=gambar_kecil,
     label="Resolusi Kecil",
@@ -329,7 +328,7 @@ data_besar = proses_data_gambar(
     cetak_detail_rle=False,
 )
 
-# 2. Susun urutan halaman untuk ditampilkan dalam 1 jendela
+# Susun urutan halaman untuk ditampilkan dalam 1 window
 daftar_slide = [
     (gambar_slide_detail_rle, data_kecil),
     (gambar_slide_perbandingan, data_kecil),
